@@ -231,8 +231,9 @@ AS_IF([test -n "$DC"],
   [*'DMD'* | *' D Compiler'*], [ac_cv_d_compiler_vendor=dmd])])])
 AS_CASE([$ac_cv_d_compiler_vendor],
   [ldc | dmd],
-    [AS_IF([test -f "${ac_aux_dir}compile"],
-       [DC="${ac_aux_dir}compile $DC"],
+    [# Use an absolute path: $DC is also used in subdirectories.
+     AS_IF([test -f "${ac_aux_dir}compile"],
+       [DC="`cd "${ac_aux_dir:-.}" && pwd`/compile $DC"],
        [AC_MSG_WARN([Automake's 'compile' script was not found in the auxiliary directory; $DC's dialect differences from GDC (the "-o FILE" and "-l"/"-L" conventions) will not be translated, and Automake-generated build rules for D sources may fail to compile or link.  A package that also checks for a C compiler already gets this script installed automatically; a pure-D package should arrange for it explicitly.])])])
 _AC_D_LINK_VARS
 AS_IF([test "x$ac_cv_d_compiler_vendor" = xdmd],
@@ -320,10 +321,20 @@ AC_SUBST([GDC])
 #   case below takes that last line, unwraps both forms into a flat
 #   list of plain flags, and classifies them exactly as the 'gnu'
 #   case does.
+#
+# With the shared druntime, LDC also links an object file of its own,
+# ldc_rt.dso.o, into every program and shared library.  It registers
+# the D modules with the runtime.  Without it their constructors never
+# run, and nothing tells that something is missing.  This object must
+# be linked exactly once, while DLIBS may well end up in a link command
+# twice (e.g., by way of a Libtool library), hence it is put into an
+# output variable of its own, DLIBS_LDFLAGS.  It is hidden behind
+# "-Wl," because Libtool rejects objects that it has not created.
 AC_DEFUN([_AC_D_LIBRARY_LDFLAGS],
 [AC_LANG_ASSERT([D])dnl
 AC_CACHE_CHECK([for D libraries of $DC], [ac_cv_d_libs],
-[if test "x$DLIBS" != x; then
+[ac_cv_d_libs_ldflags=$DLIBS_LDFLAGS
+if test "x$DLIBS" != x; then
   ac_cv_d_libs="$DLIBS" # Let the user override the test.
 else
 
@@ -387,6 +398,9 @@ while test $[@%:@] != 1; do
   shift
   ac_arg=$[1]
   case $ac_arg in
+	*[[\\/]]ldc_rt.dso*.o)
+	  ac_cv_d_libs_ldflags="-Wl,$ac_arg"
+	  ;;
 	[[\\/]]*.a | ?:[[\\/]]*.a)
 	  _AC_LIST_MEMBER_IF($ac_arg, $ac_cv_d_libs, ,
 	      ac_cv_d_libs="$ac_cv_d_libs $ac_arg")
@@ -446,7 +460,9 @@ set X $ac_save_positional; shift
 fi # test "x$DLIBS" = x
 ])
 DLIBS="$ac_cv_d_libs"
+DLIBS_LDFLAGS=$ac_cv_d_libs_ldflags
 AC_SUBST([DLIBS])
+AC_SUBST([DLIBS_LDFLAGS])
 ])# _AC_D_LIBRARY_LDFLAGS
 
 # AC_D_LIBRARY_LDFLAGS

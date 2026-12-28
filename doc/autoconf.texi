@@ -8779,6 +8779,7 @@ GDC, LDC, or DMD happens to be installed. Equivalent to
 @defmac AC_D_LIBRARY_LDFLAGS
 @acindex{D_LIBRARY_LDFLAGS}
 @ovindex DLIBS
+@ovindex DLIBS_LDFLAGS
 @caindex d_libs
 Determine the linker flags (e.g., @option{-L} and @option{-l}) for the
 D runtime and standard libraries (druntime and Phobos -- GDC's
@@ -8787,6 +8788,15 @@ D runtime and standard libraries (druntime and Phobos -- GDC's
 successfully link a D object file using a C or C++ linker driver. The
 output variable @code{DLIBS} is set to these flags (which should be
 included after @code{LIBS} when linking).
+
+The output variable @code{DLIBS_LDFLAGS} is set to flags that must occur
+exactly once in the link command of each program or shared library that
+contains D code and is linked by a C or C++ compiler. It is usually
+empty. With LDC and its shared runtime library (selected by
+@option{--link-defaultlib-shared} in @code{DFLAGS}) it names the object
+file that registers the D modules with the runtime; without it, module
+constructors silently do not run. When using Automake, add it to
+@code{@var{prog}_LDFLAGS} or @code{@var{library}_la_LDFLAGS}.
 
 This macro is intended to be used in those situations when it is
 necessary to mix, e.g., C source code and D object files in a single
@@ -8797,7 +8807,8 @@ already know to add their own runtime libraries to the link line.
 
 This macro internally computes the flag needed for verbose linking
 output (always @option{-v}, for all three compilers) and caches the
-result in the @code{ac_cv_d_libs} variable.
+result in the @code{ac_cv_d_libs} and @code{ac_cv_d_libs_ldflags}
+variables.
 @end defmac
 
 @node System Services
